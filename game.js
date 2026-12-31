@@ -152,6 +152,9 @@
       finishByTurnLimit();
       return;
     }
+
+    // Advance one seat at a time. The sequence wraps back to player 1 after
+    // every player in the round has taken a turn.
     const nextTurnIndex = (state.turn + 1) % state.players.length;
     if (nextTurnIndex === 0) state.round += 1;
     state.turn = nextTurnIndex;
