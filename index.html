@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Neon Knockout — 4 Players</title>
+  <style>
+    :html, body { margin:0; height:100%; overflow:hidden; background:#090b16; }
+    body { font-family:Inter,system-ui,sans-serif; color:#eaf7ff; }
+    #app { position:relative; width:100vw; height:100vh; }
+    canvas { display:block; width:100%; height:100%; }
+    .hud { position:absolute; inset:0; pointer-events:none; }
+    .topbar { position:absolute; top:18px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:14px; padding:8px 12px; border:1px solid rgba(255,255,255,.09); background:rgba(9,11,22,.72); backdrop-filter:blur(12px); border-radius:14px; }
+    .title { font-weight:900; letter-spacing:.12em; font-size:12px; color:#fff; }
+    .timer { min-width:62px; text-align:center; font-size:22px; font-weight:900; font-variant-numeric:tabular-nums; }
+    .scores { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); display:grid; grid-template-columns:repeat(4, 86px); gap:8px; }
+    .score { padding:7px 8px 6px; border-radius:11px; border:1px solid rgba(255,255,255,.10); background:rgba(9,11,22,.82); text-align:center; }
+    .score b { display:block; font-size:18px; }.score small { display:block; margin-bottom:2px; font-size:9px; letter-spacing:.12em; opacity:.75; }
+    .overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(5,7,15,.72); backdrop-filter:blur(7px); pointer-events:auto; }
+    .overlay.hidden { display:none; }
+    .card { width:min(420px, calc(100vw - 36px)); padding:28px; text-align:center; border-radius:24px; border:1px solid rgba(255,255,255,.12); background:linear-gradient(145deg, rgba(20,24,45,.96), rgba(10,12,26,.96)); box-shadow:0 24px 80px rgba(0,0,0,.45); }
+    .card h1 { margin:0 0 8px; font-size:34px; }.card p { margin:0 0 20px; color:#9daac1; }
+    button { border:0; border-radius:12px; padding:12px 18px; font-weight:900; color:#09101a; background:#73e6ff; cursor:pointer; }
+    .controls { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:18px 0 22px; }
+    .control { border-radius:10px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.035); padding:9px 4px; font-size:10px; }.control strong { display:block; font-size:12px; margin-bottom:5px; }
+    @media(max-width:600px){ .scores{grid-template-columns:repeat(4,64px); bottom:10px}.score{padding:5px 3px}.topbar{top:8px}.controls{grid-template-columns:repeat(2,1fr)} }
+  </style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div class="hud">
+    <div class="topbar"><span class="title">NEON KNOCKOUT</span><span class="timer" id="timer">60</span></div>
+    <div class="scores" id="scores"></div>
+  </div>
+  <div class="overlay" id="overlay">
+    <div class="card"><h1 id="message">4 PLAYER ARENA</h1><p id="subtext">Last bot standing wins. Bump rivals off the ring.</p>
+      <div class="controls">
+        <div class="control"><strong style="color:#50dcff">CYAN</strong>WASD</div>
+        <div class="control"><strong style="color:#ff5b78">PINK</strong>ARROWS</div>
+        <div class="control"><strong style="color:#ffd45b">GOLD</strong>IJKL</div>
+        <div class="control"><strong style="color:#64ed97">GREEN</strong>NUMPAD</div>
+      </div>
+      <button id="start">START MATCH</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="/src/game.js"></script>
+</body>
+</html>
