@@ -12,6 +12,7 @@
   const setupDialog = document.querySelector('#setupDialog');
   const rulesDialog = document.querySelector('#rulesDialog');
   const playerSelect = document.querySelector('#playerSelect');
+  playerSelect.value = '4';
   const nameFields = document.querySelector('#nameFields');
   const MAX_TURNS = 25;
   const state = { players: [], turn: 0, round: 1, turnsTaken: 0, busy: false, finished: false, events: [] };
@@ -245,5 +246,5 @@
   });
   makeNameInputs();
   buildBoard();
-  setPlayers(2, [COLORS[0].default, COLORS[1].default]);
+  setPlayers(4, COLORS.map(color => color.default));
 })();
