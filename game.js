@@ -5,7 +5,8 @@
     { name: 'Yellow', hex: '#f5c96f', default: 'Sunny' },
     { name: 'Blue', hex: '#72b9ee', default: 'Skye' },
   ];
-  const SHORTCUTS = [[19, 22], [39, 42], [59, 62], [79, 82]];
+  const TILE_COUNT = 60;
+  const SHORTCUTS = [[11, 15], [23, 27], [35, 39], [47, 51]];
   const svg = document.querySelector('#gameBoard');
   const rollButton = document.querySelector('#rollButton');
   const setupDialog = document.querySelector('#setupDialog');
@@ -19,7 +20,12 @@
     const row = Math.floor(index / 10);
     const inRow = index % 10;
     const col = row % 2 === 0 ? inRow : 9 - inRow;
-    return { x: 52 + col * 81.8, y: 788 - row * 81.8 };
+
+    // A wider, gently spiraling 60-step route.
+    const spread = Math.abs(4.5 - col) * 5.2;
+    const x = 52 + col * 81.8 + (row % 2 === 0 ? -spread : spread);
+    const y = 788 - row * 81.8;
+    return { x: Math.max(34, Math.min(806, x)), y };
   }
   function svgEl(tag, attrs = {}) {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -31,7 +37,7 @@
     const defs = svgEl('defs');
     defs.innerHTML = `<linearGradient id="tileBlue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#84c8f0"/><stop offset="1" stop-color="#4e96d1"/></linearGradient><linearGradient id="tileGreen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8be6bf"/><stop offset="1" stop-color="#48b996"/></linearGradient><linearGradient id="tileRed" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff9b9f"/><stop offset="1" stop-color="#e65a78"/></linearGradient><linearGradient id="tileGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe9b2"/><stop offset="1" stop-color="#d8a85f"/></linearGradient><filter id="tileShadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#100a20" flood-opacity=".42"/></filter><filter id="tokenShadow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#130c20" flood-opacity=".6"/></filter>`;
     svg.appendChild(defs);
-    const route = Array.from({ length: 100 }, (_, i) => tileCenter(i + 1));
+    const route = Array.from({ length: TILE_COUNT }, (_, i) => tileCenter(i + 1));
     const routeD = route.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ');
     svg.appendChild(svgEl('path', { d: routeD, fill: 'none', stroke: '#171329', 'stroke-width': 55, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '.68' }));
     svg.appendChild(svgEl('path', { d: routeD, fill: 'none', stroke: '#8b74a3', 'stroke-width': 2, 'stroke-dasharray': '2 8', 'stroke-linecap': 'round', opacity: '.42' }));
@@ -44,9 +50,9 @@
       const label = svgEl('text', { x: midX, y: a.y - 20, 'text-anchor': 'middle', fill: '#ffe2a5', 'font-size': 10, 'font-family': 'DM Sans, sans-serif', 'font-weight': 800 });
       label.textContent = '✦'; svg.appendChild(label);
     });
-    for (let n = 1; n <= 100; n++) {
+    for (let n = 1; n <= TILE_COUNT; n++) {
       const { x, y } = tileCenter(n);
-      const isStart = n === 1, isEnd = n === 100;
+      const isStart = n === 1, isEnd = n === TILE_COUNT;
       const kind = n % 10 === 0 ? 'red' : n % 7 === 0 ? 'green' : 'blue';
       const group = svgEl('g', { class: 'tile', 'data-tile': n });
       const rect = svgEl('rect', { x: x - 29, y: y - 25, width: 58, height: 50, rx: 12, fill: `url(#tile${kind[0].toUpperCase()}${kind.slice(1)})`, stroke: isStart || isEnd ? '#ffe7ae' : 'rgba(255,255,255,.66)', 'stroke-width': isStart || isEnd ? 2 : 1.3, filter: 'url(#tileShadow)' });
@@ -54,9 +60,9 @@
       group.appendChild(svgEl('path', { d: `M ${x - 18} ${y - 16} Q ${x} ${y - 22} ${x + 17} ${y - 16}`, fill: 'none', stroke: 'rgba(255,255,255,.26)', 'stroke-width': 2, 'stroke-linecap': 'round' }));
       const text = svgEl('text', { x, y: y + 4, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#fff', 'font-size': n > 9 ? 15 : 17, 'font-family': 'DM Sans, sans-serif', 'font-weight': 800, 'paint-order': 'stroke', stroke: 'rgba(29,36,64,.18)', 'stroke-width': 2 });
       text.textContent = n; group.appendChild(text);
-      if (n % 7 === 0 && n !== 100) {
+      if (n % 7 === 0 && n !== TILE_COUNT) {
         const star = svgEl('text', { x: x + 20, y: y - 13, 'text-anchor': 'middle', fill: '#eafff3', 'font-size': 10 }); star.textContent = '✦'; group.appendChild(star);
-      } else if (n % 10 === 0 && n !== 100) {
+      } else if (n % 10 === 0 && n !== TILE_COUNT) {
         const sour = svgEl('text', { x: x + 20, y: y - 13, 'text-anchor': 'middle', fill: '#fff0d6', 'font-size': 9 }); sour.textContent = '↶'; group.appendChild(sour);
       }
       if (isStart || isEnd) {
@@ -103,7 +109,7 @@
     list.innerHTML = state.players.map((p, i) => {
       const current = i === state.turn && !state.finished;
       const progress = Math.max(0, p.position);
-      return `<div class="player-row ${current ? 'current' : ''}" style="--player:${p.color}"><span class="mini-avatar">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</span><div class="row-name">${escapeHtml(p.name)}<div class="row-sub">${current ? 'Up next' : p.position ? 'On tile ' + p.position : 'At the entrance'}</div></div><div class="row-progress"><i style="width:${progress}%"></i></div><span class="row-tile">${p.position ? p.position + ' / 100' : 'START'}</span></div>`;
+      return `<div class="player-row ${current ? 'current' : ''}" style="--player:${p.color}"><span class="mini-avatar">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</span><div class="row-name">${escapeHtml(p.name)}<div class="row-sub">${current ? 'Up next' : p.position ? 'On tile ' + p.position : 'At the entrance'}</div></div><div class="row-progress"><i style="width:${progress / TILE_COUNT * 100}%"></i></div><span class="row-tile">${p.position ? p.position + ' / ' + TILE_COUNT : 'START'}</span></div>`;
     }).join('');
     const active = state.players[state.turn];
     if (!active) return;
@@ -140,7 +146,7 @@
   }
   function nextTurn() { state.turn = (state.turn + 1) % state.players.length; render(); }
   function settleOnTile(player, diceTotal) {
-    if (player.position === 100) return { extra: false };
+    if (player.position === TILE_COUNT) return { extra: false };
     if (player.position > 0 && player.position % 10 === 0) {
       const old = player.position;
       player.position = Math.max(1, player.position - diceTotal);
@@ -154,7 +160,7 @@
       player.position = shortcut[1];
       addEvent(`<b>${escapeHtml(player.name)}</b> dashed over the golden shortcut to tile <b>${player.position}</b>!`, '✦', '#ffdc91');
     }
-    const opponent = state.players.find(p => p !== player && p.position === player.position && p.position > 0 && p.position < 100);
+    const opponent = state.players.find(p => p !== player && p.position === player.position && p.position > 0 && p.position < TILE_COUNT);
     if (opponent) {
       opponent.position = Math.max(1, opponent.position - 3);
       addEvent(`<b>${escapeHtml(player.name)}</b> bumped <b>${escapeHtml(opponent.name)}</b> back 3 tiles!`, '↗', '#d2a6f1');
@@ -166,33 +172,37 @@
     if (state.busy || state.finished) return;
     state.busy = true; renderPlayers();
     const current = state.players[state.turn];
-    const dieEls = [document.querySelector('#dieOne'), document.querySelector('#dieTwo')];
-    dieEls.forEach(d => d.classList.add('rolling'));
+    const dieEl = document.querySelector('#dieOne');
+    const dieEls = [dieEl, document.querySelector('#dieTwo')];
+    dieEls.forEach(d => d.style.display = 'none');
+    dieEl.style.display = '';
+    dieEl.classList.add('rolling');
     document.querySelector('#diceCaption').textContent = 'The dice are tumbling…';
     await wait(620);
-    dieEls.forEach(d => d.classList.remove('rolling'));
-    const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6), total = a + b;
-    renderDice(a, b);
+    dieEl.classList.remove('rolling');
+    const total = 1 + Math.floor(Math.random() * 6);
+    renderDice(total, 1);
+    document.querySelector('#dieTwo').style.display = 'none';
     const before = current.position;
     const intended = before + total;
-    if (intended > 100) {
-      addEvent(`<b>${escapeHtml(current.name)}</b> rolled ${total}, but needs an exact roll for tile 100.`, '🎲', '#e5c27e');
-      document.querySelector('#diceCaption').textContent = `Rolled ${a} + ${b} = ${total} · exact roll needed`;
+    if (intended > TILE_COUNT) {
+      addEvent(`<b>${escapeHtml(current.name)}</b> rolled ${total}, but needs an exact roll for tile ${TILE_COUNT}.`, '🎲', '#e5c27e');
+      document.querySelector('#diceCaption').textContent = `Rolled ${total} · exact roll needed`;
       state.busy = false; nextTurn(); return;
     }
     current.position = intended;
     addEvent(`<b>${escapeHtml(current.name)}</b> rolled ${total} and moved to tile <b>${current.position}</b>.`, '🎲', current.color);
     const result = settleOnTile(current, total);
     render();
-    if (current.position === 100) {
+    if (current.position === TILE_COUNT) {
       state.finished = true; state.busy = false;
-      document.querySelector('#diceCaption').textContent = `Rolled ${a} + ${b} = ${total} · sweet victory!`;
+      document.querySelector('#diceCaption').textContent = `Rolled ${total} · sweet victory!`;
       document.querySelector('#winnerText').textContent = `${current.name} wins!`;
       document.querySelector('#winnerOverlay').hidden = false;
       addEvent(`<b>${escapeHtml(current.name)}</b> reached the finish and won the race!`, '♛', '#ffdc91');
       renderPlayers(); return;
     }
-    document.querySelector('#diceCaption').textContent = `Rolled ${a} + ${b} = ${total}`;
+    document.querySelector('#diceCaption').textContent = `Rolled ${total}`;
     if (!result.extra) nextTurn();
     else { state.busy = false; renderPlayers(); }
   }
