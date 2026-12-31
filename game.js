@@ -13,7 +13,8 @@
   const rulesDialog = document.querySelector('#rulesDialog');
   const playerSelect = document.querySelector('#playerSelect');
   const nameFields = document.querySelector('#nameFields');
-  const state = { players: [], turn: 0, busy: false, finished: false, events: [] };
+  const MAX_TURNS = 25;
+  const state = { players: [], turn: 0, round: 1, turnsTaken: 0, busy: false, finished: false, events: [] };
 
   function tileCenter(number) {
     const index = number - 1;
@@ -118,7 +119,7 @@
     document.querySelector('#activeAvatar').style.setProperty('--player', active.color);
     document.querySelector('#activeCaption').textContent = `Player ${state.turn + 1} · ${active.colorName}`;
     document.querySelector('#activePosition').textContent = active.position ? `TILE ${active.position}` : 'START';
-    document.querySelector('#turnStatus').textContent = state.finished ? 'RACE COMPLETE' : 'YOUR TURN';
+    document.querySelector('#turnStatus').textContent = state.finished ? 'RACE COMPLETE' : `TURN ${state.turnsTaken + 1} OF ${MAX_TURNS}`;
     document.querySelector('#rollLabel').textContent = state.finished ? 'Game complete' : 'Roll the dice';
     rollButton.disabled = state.busy || state.finished;
   }
@@ -134,7 +135,7 @@
   function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
   function setPlayers(count, names) {
     state.players = Array.from({ length: count }, (_, i) => ({ name: (names[i] || COLORS[i].default).trim() || COLORS[i].default, color: COLORS[i].hex, colorName: COLORS[i].name, position: 0 }));
-    state.turn = 0; state.busy = false; state.finished = false; state.events = [];
+    state.turn = 0; state.round = 1; state.turnsTaken = 0; state.busy = false; state.finished = false; state.events = [];
     document.querySelector('#winnerOverlay').hidden = true;
     document.querySelector('#diceCaption').textContent = 'Two dice · one sweet adventure';
     renderDice(1, 1); render();
@@ -144,7 +145,17 @@
     const count = Number(playerSelect.value);
     nameFields.innerHTML = Array.from({ length: count }, (_, i) => `<div class="name-field"><label for="playerName${i}"><i class="name-color" style="--player:${COLORS[i].hex}"></i>Player ${i + 1} · ${COLORS[i].name}</label><input id="playerName${i}" maxlength="14" value="${COLORS[i].default}" autocomplete="off" /></div>`).join('');
   }
-  function nextTurn() { state.turn = (state.turn + 1) % state.players.length; render(); }
+  function nextTurn() {
+    state.turnsTaken += 1;
+    if (state.turnsTaken >= MAX_TURNS) {
+      finishByTurnLimit();
+      return;
+    }
+    const nextTurnIndex = (state.turn + 1) % state.players.length;
+    if (nextTurnIndex === 0) state.round += 1;
+    state.turn = nextTurnIndex;
+    render();
+  }
   function settleOnTile(player, diceTotal) {
     if (player.position === TILE_COUNT) return { extra: false };
     if (player.position > 0 && player.position % 10 === 0) {
@@ -167,6 +178,21 @@
     }
     return { extra: false };
   }
+  function finishByTurnLimit() {
+    state.finished = true;
+    state.busy = false;
+    const highest = Math.max(...state.players.map(p => p.position));
+    const leaders = state.players.filter(p => p.position === highest);
+    const winner = leaders.sort((a, b) => b.position - a.position)[0];
+    document.querySelector('#diceCaption').textContent = `25 turns reached · ${winner.name} leads!`;
+    document.querySelector('#winnerText').textContent = leaders.length === 1 ? `${winner.name} wins!` : `It's a tie!`;
+    document.querySelector('#winnerOverlay').hidden = false;
+    addEvent(leaders.length === 1
+      ? `<b>${escapeHtml(winner.name)}</b> wins after 25 turns, leading on tile <b>${highest}</b>!`
+      : `The race ends in a tie after 25 turns!`, '♛', '#ffdc91');
+    renderPlayers();
+  }
+
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   async function takeTurn() {
     if (state.busy || state.finished) return;
